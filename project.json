@@ -1,0 +1,39 @@
+{
+  "name": "任务助手",
+  "main": "dist/main.js",
+  "packageName": "com.gp3098.taskhelper",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "assets": [],
+  "encryptLevel": 0,
+  "useFeatures": [],
+  "launchConfig": {
+    "displaySplash": true,
+    "hideLogs": false,
+    "splashText": "Powered by AutoJs6",
+    "stableMode": false
+  },
+  "optimization": {
+    "removeOpenCv": false,
+    "unusedResources": false
+  },
+  "scripts": {},
+  "ignore": [
+    "/*.json",
+    "/*.config",
+    "/*.js",
+    "/*.md",
+    "/.internal/",
+    "/build/",
+    "/node_modules/",
+    "/out/",
+    "/declarations/",
+    "/autojs6-dts/",
+    "/autojs6-sample/",
+    "/.vscode/",
+    "/.git/",
+    "/.idea/",
+    "/.DS_Store/",
+    "/src/"
+  ]
+}
