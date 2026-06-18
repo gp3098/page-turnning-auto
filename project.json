@@ -1,7 +1,7 @@
 {
-  "name": "任务助手",
+  "name": "自动翻页工具",
   "main": "dist/main.js",
-  "packageName": "com.gp3098.taskhelper",
+  "packageName": "com.gp3098.page-turnning",
   "versionName": "1.0.0",
   "versionCode": 1,
   "assets": [],
