@@ -16,6 +16,7 @@ export class TaskHelper {
         auto.waitFor();
       },
       logger: (state) => this.logState(state),
+      handleEffects: (state) => this.handleEffects(state),
     });
   }
   private logState(s: any) {
@@ -33,6 +34,7 @@ export class TaskHelper {
   private dispatch(action: any) {
     this.engine.dispatch(action);
   }
+
   private initialState() {
     return {
       page: "UNKNOWN",
@@ -129,7 +131,7 @@ export class TaskHelper {
   private pollOnce() {
     this.ocrService.beginTick();
     try {
-      this.handleTick();
+      this.detectAndDispatchPage();
     } finally {
       this.ocrService.endTick();
     }
@@ -180,5 +182,123 @@ export class TaskHelper {
     //     this.tryFallbackIfNeeded();
     //     return;
     // }
+  }
+
+  private detectAndDispatchPage() {
+    const needPageUp = this.ocrService.ocrContains(["上滑继续观看短剧"], { matchMode: "all" });
+    if (needPageUp) {
+      const page = "AD_OVER";
+      this.dispatch({ type: "PAGE_DETECTED", page });
+    }
+    this.dispatch({ type: "PAGE_DETECTED", page: "UNKNOWN" });
+  }
+  // private detectAndDispatchPage() {
+  //   const activity = String(currentActivity() || "");
+
+  //   let page: DouyinPage = "UNKNOWN";
+  //   let subPage: DouyinSubPage = "OTHER";
+  //   let overlay: DouyinOverlay = "NONE";
+
+  //   const inSplitPacketTaskPage = this.ocrService.ocrContains(
+  //     DOUYIN_UI_LEXICON.splitPacketTaskPageKeywords,
+  //     { matchMode: "all" }
+  //   );
+
+  //   const hasLotteryMask = this.ocrService.ocrContains(DOUYIN_UI_LEXICON.lotteryMaskKeywords, {
+  //     matchMode: "all",
+  //   });
+  //   const hasFlipCardAction = this.ocrService.ocrContains(DOUYIN_UI_LEXICON.flipCardActionKeywords);
+  //   const hasFlipCardTitle = this.ocrService.ocrContains(
+  //     DOUYIN_UI_LEXICON.flipCardMaskTitleKeywords
+  //   );
+  //   const hasSignInMask = this.ocrService.ocrContains(DOUYIN_UI_LEXICON.signInMaskKeywords);
+  //   const hasSignInRewardMask = this.ocrService.ocrContains(
+  //     DOUYIN_UI_LEXICON.signInRewardMaskKeywords
+  //   );
+  //   const hasCouponMask = this.ocrService.ocrContains(DOUYIN_UI_LEXICON.couponMaskKeywords, {
+  //     matchMode: "all",
+  //   });
+  //   const hasAdConfirmMask = this.ocrService.ocrContains(DOUYIN_UI_LEXICON.adConfirmKeywords);
+
+  //   const hasLuckyStrikeExclusiveBoundsMask = this.ocrService.ocrContains(
+  //     DOUYIN_UI_LEXICON.luckyStrikeExclusiveBoundsKeywords,
+  //     { matchMode: "all" }
+  //   );
+  //   const hasDailyCouponsMask = this.ocrService.ocrContains(
+  //     DOUYIN_UI_LEXICON.dailyCouponsMaskKeywords,
+  //     { matchMode: "all" }
+  //   );
+  //   const hasGenericPopup =
+  //     text("以后再说").findOnce() != null ||
+  //     text("取消").findOnce() != null ||
+  //     this.ocrService.ocrContains(DOUYIN_UI_LEXICON.commonPopups);
+
+  //   if (activity.indexOf(this.homeActivity) >= 0) {
+  //     page = "TASK_HOME";
+  //     subPage = "MAIN_HOME";
+  //   } else if (activity.indexOf("BulletContainerActivity") >= 0) {
+  //     const inExpandHintWindow = Date.now() < this.taskListExpandHintUntil;
+  //     const hasAllTasksEntry = this.ocrService.ocrContains(DOUYIN_UI_LEXICON.openAllTasks);
+  //     const hasTaskListTitle = this.ocrService.ocrContains(DOUYIN_UI_LEXICON.taskListMarker);
+  //     const hasTaskListStructure = this.ocrService.ocrContains(
+  //       DOUYIN_UI_LEXICON.taskListStructuralKeywords
+  //     );
+  //     const hasTaskItems = this.ocrService.ocrContains(DOUYIN_UI_LEXICON.taskListTaskKeywords);
+
+  //     const isTaskListExpanded =
+  //       inExpandHintWindow ||
+  //       ((hasTaskListStructure || hasTaskListTitle) && hasTaskItems && !hasAllTasksEntry);
+  //     if (isTaskListExpanded) {
+  //       page = "TASK_LIST";
+  //       subPage = "TASK_LIST";
+  //     } else {
+  //       page = "TASK_PANEL";
+  //       subPage = "TASK_PANEL";
+  //     }
+  //   } else if (activity.indexOf("ExcitingVideoActivity") >= 0) {
+  //     page = "AD_VIDEO";
+  //     subPage = "AD_FULLSCREEN";
+  //   } else {
+  //     page = "UNKNOWN";
+  //     subPage = "OTHER";
+  //   }
+
+  //   if (hasLotteryMask) {
+  //     overlay = "LOTTERY_MASK";
+  //   } else if (hasFlipCardAction && hasFlipCardTitle) {
+  //     overlay = "FLIP_CARD_MASK";
+  //   } else if (hasCouponMask) {
+  //     overlay = "COUPON_MASK";
+  //   } else if (hasSignInRewardMask) {
+  //     overlay = "SIGN_IN_REWARD_MASK";
+  //   } else if (
+  //     hasSignInMask &&
+  //     (page === "TASK_HOME" || page === "TASK_PANEL" || page === "TASK_LIST")
+  //   ) {
+  //     overlay = "SIGN_IN_MASK";
+  //   } else if (hasAdConfirmMask && page === "AD_VIDEO") {
+  //     overlay = "AD_CONFIRM_MASK";
+  //   } else if (hasGenericPopup) {
+  //     overlay = "GENERIC_POPUP";
+  //   } else if (hasLuckyStrikeExclusiveBoundsMask) {
+  //     overlay = "LUCKY_STRIKE_EXCLUSIVE_BONUS_MASK";
+  //   } else if (hasDailyCouponsMask) {
+  //     overlay = "DAILY_COUPONS_MASK";
+  //   } else if (inSplitPacketTaskPage) {
+  //     overlay = "SPLIT_PACKET_TASK_PAGE";
+  //   }
+
+  //   this.dispatch({ type: "PAGE_DETECTED", page, overlay, subPage });
+  // }
+
+  handleEffects(state: any) {
+    console.log("handleEffects", state);
+    switch (state.page) {
+      case "AD_OVER": {
+        swipe(500, 1000, 500, 500, 500);
+
+        break;
+      }
+    }
   }
 }

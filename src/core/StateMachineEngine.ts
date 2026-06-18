@@ -1,5 +1,5 @@
 import { BehaviorSubject, Subject, Subscription, interval } from "rxjs";
-import { scan, takeUntil } from "rxjs/operators";
+import { scan, takeUntil, distinctUntilChanged, tap } from "rxjs/operators";
 import { AdState, GlobalState } from "./Enums";
 
 export interface StateMachineEngineOptions<TState, TAction> {
@@ -7,6 +7,7 @@ export interface StateMachineEngineOptions<TState, TAction> {
   initialState: TState;
   reducer: (state: TState, action: TAction) => TState;
   tick: (state: TState, dispatch: (action: TAction) => void) => void;
+  handleEffects: (state: TState) => void;
   tickIntervalMs?: number;
   onStart?: () => void;
   onStop?: () => void;
@@ -27,6 +28,7 @@ export class StateMachineEngine<TState = unknown, TAction = unknown> {
       this.tickIntervalMs = options.tickIntervalMs || 1500;
       this.state$ = new BehaviorSubject<TState>(options.initialState);
       this.setupStateMachine();
+      this.initEffects();
       this.setupLogger();
       return;
     }
@@ -125,5 +127,17 @@ export class StateMachineEngine<TState = unknown, TAction = unknown> {
         takeUntil(this.destroy$)
       )
       .subscribe(this.state$);
+  }
+
+  // =========================
+  // 副作用层（自动操作）
+  // =========================
+  private initEffects() {
+    this.state$
+      .pipe(
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        tap((state) => this.engineOptions.handleEffects(state))
+      )
+      .subscribe();
   }
 }
