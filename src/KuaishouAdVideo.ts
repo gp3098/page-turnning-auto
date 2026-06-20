@@ -147,9 +147,13 @@ export class KuaishouAdVideo {
       return;
     }
 
-    const adVideoFinish = this.ocrService.ocrContains([/已成功领取\d+金币/, /已成功领取奖励/], {
-      matchMode: "any",
-    });
+    const adVideoFinish = this.ocrService.ocrContains(
+      [/已成功领取\d+金币/, /已成功领取奖励/, /己成功领取奖/, /看广告得金币/],
+      {
+        matchMode: "any",
+      }
+    );
+    const adVideoFinishText = textMatch(/已成功领取\d+金币/).findOnce();
 
     const adVideoBackPopConfirm = this.ocrService.ocrContains([/本次有额外\d+金币/]);
 
@@ -166,7 +170,7 @@ export class KuaishouAdVideo {
       return;
     }
 
-    if (adVideoFinish) {
+    if (adVideoFinish || adVideoFinishText?.visibleToUser()) {
       const page = "AD_VIDEO_FINISH";
       this.dispatch({ type: "PAGE_DETECTED", page });
       return;
