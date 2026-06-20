@@ -138,7 +138,7 @@ export class KuaishouAdVideo {
   }
 
   private detectAndDispatchPage() {
-    const inTaskCenterPage = this.ocrService.ocrContains(["看广告赚钱", "去赚钱"], {
+    const inTaskCenterPage = this.ocrService.ocrContains([/看广告赚.*/, /瓜分百亿/], {
       matchMode: "all",
     });
     if (inTaskCenterPage) {
@@ -148,14 +148,17 @@ export class KuaishouAdVideo {
     }
 
     const adVideoFinish = this.ocrService.ocrContains(
-      [/已成功领取\d+金币/, /已成功领取奖励/, /己成功领取奖/, /看广告得金币/],
+      [/已成功领取\d+金币/, /已成功领取奖励/, /己成功领取奖/],
       {
         matchMode: "any",
       }
     );
     const adVideoFinishText = textMatch(/已成功领取\d+金币/).findOnce();
 
-    const adVideoBackPopConfirm = this.ocrService.ocrContains([/本次有额外\d+金币/]);
+    const adVideoBackPopConfirm = this.ocrService.ocrContains(
+      [/本次有额外\d+金币/, /再看\d+个广告再得/],
+      { matchMode: "any" }
+    );
 
     if (adVideoBackPopConfirm) {
       const page = "AD_VIDEO_BACK_POP_CONFIRM";
@@ -163,14 +166,7 @@ export class KuaishouAdVideo {
       return;
     }
 
-    const oneMoreAdConfirm = this.ocrService.ocrContains([/再看\d+个广告再得/]);
-    if (oneMoreAdConfirm) {
-      const page = "ONE_MORE_AD_CONFIRM";
-      this.dispatch({ type: "PAGE_DETECTED", page });
-      return;
-    }
-
-    if (adVideoFinish || adVideoFinishText?.visibleToUser()) {
+    if (adVideoFinish || (adVideoFinishText && adVideoFinishText?.visibleToUser?.())) {
       const page = "AD_VIDEO_FINISH";
       this.dispatch({ type: "PAGE_DETECTED", page });
       return;
@@ -281,7 +277,7 @@ export class KuaishouAdVideo {
     console.log("handleEffects", state);
     switch (state.page) {
       case "TASK_CENTER": {
-        const btn = this.ocrService.findByOCR(["看广告赚钱"]);
+        const btn = this.ocrService.findByOCR([/看广告赚.*/]);
         if (!btn) {
           return false;
         }
@@ -299,7 +295,6 @@ export class KuaishouAdVideo {
         sleep(500);
         return true;
       }
-      case "ONE_MORE_AD_CONFIRM":
       case "AD_VIDEO_BACK_POP_CONFIRM": {
         // const btn = this.ocrService.findByOCR([/x/i]);
         // console.log("btn", btn);
