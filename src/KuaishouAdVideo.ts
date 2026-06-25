@@ -3,6 +3,7 @@ import { OcrService, OCREntry, OCRFindResult } from "./core/OcrService";
 export class KuaishouAdVideo {
   private readonly engine: StateMachineEngine;
   private readonly ocrService = new OcrService();
+  private tickIntervalMs = 5000;
 
   constructor() {
     this.engine = new StateMachineEngine({
@@ -10,7 +11,7 @@ export class KuaishouAdVideo {
       initialState: this.initialState(),
       reducer: (state, action) => this.reducer(state, action),
       tick: () => this.pollOnce(),
-      tickIntervalMs: 5000,
+      tickIntervalMs: this.tickIntervalMs,
       onStart: () => {
         toastLog("开始运行 快手广告自动关闭");
         auto.waitFor();
@@ -55,6 +56,7 @@ export class KuaishouAdVideo {
       case "PAGE_DETECTED":
         return {
           ...state,
+          lostCount: state.page === action.page ? state.lostCount + 1 : 0,
           page: action.page,
           overlay: action.overlay,
           subPage: action.subPage,
@@ -141,6 +143,7 @@ export class KuaishouAdVideo {
     const inTaskCenterPage = this.ocrService.ocrContains([/看广告赚.*/, /瓜分百亿/], {
       matchMode: "all",
     });
+
     if (inTaskCenterPage) {
       const page = "TASK_CENTER";
       this.dispatch({ type: "PAGE_DETECTED", page });
@@ -301,6 +304,18 @@ export class KuaishouAdVideo {
 
   handleEffects(state: any) {
     console.log("handleEffects", state);
+    const lostDuration = state.lostCount * this.tickIntervalMs;
+    if (state.page !== "UNKNOWN" && lostDuration >= 1000 * 60 * 2) {
+      //打印日志，关闭快手应用后重新打开
+      toastLog(`累计已经运行${lostDuration / 1000 / 60}分钟,准备重启快手`);
+      shell("am force-stop com.kuaishou.nebula");
+
+      sleep(2000);
+      // shell("am start -n com.kuaishou.nebula/com.kwai.opensdk.sdk.container.KwaiSplashActivity");
+      // shell("am start -n com.kuaishou.nebula/com.yxcorp.gifshow.HomeActivity");
+      launchApp("快手极速版");
+      return true;
+    }
     switch (state.page) {
       case "TASK_CENTER": {
         const btn = this.ocrService.findByOCR([/看广告赚.*/]);
@@ -348,6 +363,9 @@ export class KuaishouAdVideo {
           sleep(2000);
         }
 
+        break;
+      }
+      case "UNKNOW": {
         break;
       }
 
