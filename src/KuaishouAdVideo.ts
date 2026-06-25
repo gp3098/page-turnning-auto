@@ -147,6 +147,32 @@ export class KuaishouAdVideo {
       return;
     }
 
+    const followAndGet = this.ocrService.ocrContains(["领取后自动关注"], { matchMode: "any" });
+
+    if (followAndGet) {
+      const page = "LIVING_STREAMING_POPUP";
+      this.dispatch({ type: "PAGE_DETECTED", page });
+      return;
+    }
+
+    const inLivingStreamingPage = this.ocrService.ocrContains(
+      ["说点什么", "更多直播", /关注了主./],
+      {
+        matchMode: "any",
+      }
+    );
+    if (inLivingStreamingPage) {
+      this.dispatch({ type: "PAGE_DETECTED", page: "IN_LIVING_STREAMING_PAGE" });
+      return;
+    }
+    const livingStreamingLeavingConfirm = this.ocrService.ocrContains([/再看\d+秒可得/], {
+      matchMode: "any",
+    });
+    if (livingStreamingLeavingConfirm) {
+      this.dispatch({ type: "PAGE_DETECTED", page: "LIVING_STREAM_LEAVING_CONFIRM" });
+      return;
+    }
+
     const adVideoFinish = this.ocrService.ocrContains(
       [/已成功领取\d+金币/, /已成功领取奖励/, /己成功领取奖/],
       {
@@ -156,7 +182,7 @@ export class KuaishouAdVideo {
     const adVideoFinishText = textMatch(/已成功领取\d+金币/).findOnce();
 
     const adVideoBackPopConfirm = this.ocrService.ocrContains(
-      [/本次有额外\d+金币/, /再看\d+个广告再得/],
+      [/本次有额外\d+金币/, /再看\d+个广告再得/, /明天再看\d*个广告/],
       { matchMode: "any" }
     );
 
@@ -305,6 +331,24 @@ export class KuaishouAdVideo {
         // click(btn.entry.bounds.centerX(), btn.entry.bounds.centerY());
         sleep(2000);
         return true;
+      }
+      case "IN_LIVING_STREAMING_PAGE":
+      case "LIVING_STREAMING_POPUP": {
+        back();
+        sleep(2000);
+        break;
+      }
+      case "LIVING_STREAM_LEAVING_CONFIRM": {
+        const btn = this.ocrService.findByOCR(["继续观看"]);
+        if (btn) {
+          click(btn.entry.bounds.centerX(), btn.entry.bounds.centerY());
+          sleep(500);
+        } else {
+          back();
+          sleep(2000);
+        }
+
+        break;
       }
 
       default: {
