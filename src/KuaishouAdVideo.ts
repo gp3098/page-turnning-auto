@@ -305,14 +305,11 @@ export class KuaishouAdVideo {
   handleEffects(state: any) {
     console.log("handleEffects", state);
     const lostDuration = state.lostCount * this.tickIntervalMs;
-    if (state.page !== "UNKNOWN" && lostDuration >= 1000 * 60 * 2) {
+    if (state.page !== "UNKNOWN" && state.lostCount > 30) {
       //打印日志，关闭快手应用后重新打开
       toastLog(`累计已经运行${lostDuration / 1000 / 60}分钟,准备重启快手`);
       shell("am force-stop com.kuaishou.nebula");
-
       sleep(2000);
-      // shell("am start -n com.kuaishou.nebula/com.kwai.opensdk.sdk.container.KwaiSplashActivity");
-      // shell("am start -n com.kuaishou.nebula/com.yxcorp.gifshow.HomeActivity");
       launchApp("快手极速版");
       return true;
     }
